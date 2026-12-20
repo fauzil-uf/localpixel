@@ -16,6 +16,7 @@ export interface CompressImageRequest {
   reduceColors?: boolean;
   backgroundHex?: string;
   resizeMaxEdge?: number;
+  skipWasm?: boolean;
 }
 
 export interface ResizeImageRequest {
@@ -29,6 +30,7 @@ export interface ResizeImageRequest {
   targetHeight: number;
   quality: number;
   backgroundHex?: string;
+  skipWasm?: boolean;
 }
 
 export interface ConvertImageRequest {
@@ -40,6 +42,7 @@ export interface ConvertImageRequest {
   outputFormat: ImageFormat;
   quality: number;
   backgroundHex: string;
+  skipWasm?: boolean;
 }
 
 export type ImageWorkerRequest =

@@ -112,28 +112,33 @@ async function resampleImage(
   src: ImageData,
   width: number,
   height: number,
+  skipWasm = false,
 ): Promise<ImageData> {
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
   if (w === src.width && h === src.height) return src;
 
-  try {
-    const { default: resizeImageData } = await import('@jsquash/resize');
-    return await resizeImageData(src, { width: w, height: h, method: 'lanczos3' });
-  } catch {
-    const srcCanvas = new OffscreenCanvas(src.width, src.height);
-    const sctx = srcCanvas.getContext('2d');
-    if (!sctx) throw new Error('Canvas unavailable');
-    sctx.putImageData(src, 0, 0);
-
-    const dstCanvas = new OffscreenCanvas(w, h);
-    const dctx = dstCanvas.getContext('2d');
-    if (!dctx) throw new Error('Canvas unavailable');
-    dctx.imageSmoothingEnabled = true;
-    dctx.imageSmoothingQuality = 'high';
-    dctx.drawImage(srcCanvas, 0, 0, w, h);
-    return dctx.getImageData(0, 0, w, h);
+  if (!skipWasm) {
+    try {
+      const { default: resizeImageData } = await import('@jsquash/resize');
+      return await resizeImageData(src, { width: w, height: h, method: 'lanczos3' });
+    } catch {
+      // Fall through to OffscreenCanvas
+    }
   }
+
+  const srcCanvas = new OffscreenCanvas(src.width, src.height);
+  const sctx = srcCanvas.getContext('2d');
+  if (!sctx) throw new Error('Canvas unavailable');
+  sctx.putImageData(src, 0, 0);
+
+  const dstCanvas = new OffscreenCanvas(w, h);
+  const dctx = dstCanvas.getContext('2d');
+  if (!dctx) throw new Error('Canvas unavailable');
+  dctx.imageSmoothingEnabled = true;
+  dctx.imageSmoothingQuality = 'high';
+  dctx.drawImage(srcCanvas, 0, 0, w, h);
+  return dctx.getImageData(0, 0, w, h);
 }
 
 async function downscaleForSsim(src: ImageData, maxEdge = 512): Promise<ImageData> {
@@ -177,10 +182,16 @@ async function encodeImage(
   src: ImageData,
   format: ImageFormat,
   quality: number,
-  options?: { reduceColors?: boolean; backgroundHex?: string },
+  options?: { reduceColors?: boolean; backgroundHex?: string; skipWasm?: boolean },
 ): Promise<ArrayBuffer> {
   const prepared =
     format === 'jpeg' ? flattenAlpha(src, options?.backgroundHex ?? '#ffffff') : src;
+
+  if (options?.skipWasm) {
+    const fallbackSrc =
+      format === 'png' && options.reduceColors ? quantizeColors(prepared) : prepared;
+    return encodeCanvasFallback(fallbackSrc, format, quality);
+  }
 
   try {
     if (format === 'jpeg') {
@@ -248,7 +259,7 @@ async function handleCompress(req: CompressImageRequest): Promise<void> {
 
   if (req.resizeMaxEdge && Math.max(src.width, src.height) > req.resizeMaxEdge) {
     const scale = req.resizeMaxEdge / Math.max(src.width, src.height);
-    src = await resampleImage(src, src.width * scale, src.height * scale);
+    src = await resampleImage(src, src.width * scale, src.height * scale, req.skipWasm);
   }
 
   const outFormat: ImageFormat = req.outputFormat === 'same' ? req.inputFormat : req.outputFormat;
@@ -268,6 +279,7 @@ async function handleCompress(req: CompressImageRequest): Promise<void> {
     bestBuf = await encodeImage(src, outFormat, req.manualQuality, {
       reduceColors: req.reduceColors,
       backgroundHex: req.backgroundHex,
+      skipWasm: req.skipWasm,
     });
     if (outFormat !== 'png') {
       bestScore = await computeSsimScore(refSmall, bestBuf, outMime);
@@ -285,6 +297,7 @@ async function handleCompress(req: CompressImageRequest): Promise<void> {
       const mid = Math.round((low + high) / 2);
       const candidate = await encodeImage(current, encodeFmt, mid, {
         backgroundHex: req.backgroundHex,
+        skipWasm: req.skipWasm,
       });
       post({ type: 'progress', id: req.id, percent: 28 + Math.round((i + 1) * 7) });
 
@@ -306,9 +319,10 @@ async function handleCompress(req: CompressImageRequest): Promise<void> {
     if (bestBuf && bestBuf.byteLength > target) {
       let scale = 0.9;
       for (let step = 0; step < 3; step++) {
-        current = await resampleImage(src, src.width * scale, src.height * scale);
+        current = await resampleImage(src, src.width * scale, src.height * scale, req.skipWasm);
         const candidate = await encodeImage(current, encodeFmt, 55, {
           backgroundHex: req.backgroundHex,
+          skipWasm: req.skipWasm,
         });
         post({ type: 'progress', id: req.id, percent: 80 + step * 5 });
         bestBuf = candidate;
@@ -323,7 +337,10 @@ async function handleCompress(req: CompressImageRequest): Promise<void> {
 
     if (bestBuf) {
       if (outFormat === 'png') {
-        bestBuf = await encodeImage(current, 'png', 80, { reduceColors: true });
+        bestBuf = await encodeImage(current, 'png', 80, {
+          reduceColors: true,
+          skipWasm: req.skipWasm,
+        });
       } else {
         const refFinal = await downscaleForSsim(current, 512);
         bestScore = await computeSsimScore(refFinal, bestBuf, encodeMime);
@@ -335,6 +352,7 @@ async function handleCompress(req: CompressImageRequest): Promise<void> {
       post({ type: 'progress', id: req.id, percent: 60 });
       bestBuf = await encodeImage(src, 'png', 100, {
         reduceColors: req.reduceColors ?? false,
+        skipWasm: req.skipWasm,
       });
       bestScore = req.reduceColors ? null : 1;
     } else {
@@ -343,6 +361,7 @@ async function handleCompress(req: CompressImageRequest): Promise<void> {
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
         const candidate = await encodeImage(src, outFormat, q, {
           backgroundHex: req.backgroundHex,
+          skipWasm: req.skipWasm,
         });
         post({ type: 'progress', id: req.id, percent: 35 + (attempt + 1) * 14 });
         const score = await computeSsimScore(refSmall, candidate, outMime);
@@ -401,12 +420,13 @@ async function handleResize(req: ResizeImageRequest): Promise<void> {
   const originalHeight = src.height;
 
   post({ type: 'progress', id: req.id, percent: 45 });
-  const resized = await resampleImage(src, req.targetWidth, req.targetHeight);
+  const resized = await resampleImage(src, req.targetWidth, req.targetHeight, req.skipWasm);
 
   post({ type: 'progress', id: req.id, percent: 75 });
   const outFormat: ImageFormat = req.outputFormat === 'same' ? req.inputFormat : req.outputFormat;
   const outBuf = await encodeImage(resized, outFormat, req.quality, {
     backgroundHex: req.backgroundHex,
+    skipWasm: req.skipWasm,
   });
 
   post({ type: 'progress', id: req.id, percent: 100 });
@@ -439,6 +459,7 @@ async function handleConvert(req: ConvertImageRequest): Promise<void> {
 
   const outBuf = await encodeImage(src, req.outputFormat, req.quality, {
     backgroundHex: req.backgroundHex,
+    skipWasm: req.skipWasm,
   });
 
   post({ type: 'progress', id: req.id, percent: 100 });

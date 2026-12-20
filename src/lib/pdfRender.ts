@@ -1,10 +1,12 @@
 import * as pdfjsLib from 'pdfjs-dist';
+// @ts-expect-error pdfjs-dist worker module does not ship separate d.ts declarations
+import * as pdfjsWorker from 'pdfjs-dist/build/pdf.worker.mjs';
 
 let configured = false;
 
 export function ensurePdfJsWorker(): void {
   if (configured) return;
-  pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+  (globalThis as Record<string, unknown>).pdfjsWorker = pdfjsWorker;
   configured = true;
 }
 

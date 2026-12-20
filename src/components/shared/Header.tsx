@@ -14,10 +14,12 @@ export function Header() {
   const location = useLocation();
   const historyCount = useAppStore((s) => s.history.length);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [desktopMoreOpen, setDesktopMoreOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeChoice>(() => getSavedTheme());
 
   useEffect(() => {
     setToolsOpen(false);
+    setDesktopMoreOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -160,7 +162,7 @@ export function Header() {
             );
           })}
 
-          <RadixPopover.Root>
+          <RadixPopover.Root open={desktopMoreOpen} onOpenChange={setDesktopMoreOpen}>
             <RadixPopover.Trigger asChild>
               <button
                 type="button"
