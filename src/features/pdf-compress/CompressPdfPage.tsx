@@ -249,6 +249,9 @@ export function CompressPdfPage() {
     abortRef.current = null;
     setRunning(false);
     if (completedHistory.length > 0) recordHistory(completedHistory);
+    if (items.length === 1 && completedHistory.length === 1) {
+      setCompareId(items[0].id);
+    }
   };
 
   const handleCancel = () => {

@@ -17,6 +17,8 @@ import { Dialog } from '../../components/ui/Dialog';
 import { isImageKind, validateFiles } from '../../lib/fileValidation';
 import { useAppStore } from '../../store/appStore';
 
+type ToolFilter = 'all' | 'pdf' | 'image';
+
 export function HomePage() {
   const { t, i18n } = useTranslation();
   const isId = i18n.language.startsWith('id');
@@ -26,6 +28,7 @@ export function HomePage() {
 
   const [mixedFiles, setMixedFiles] = useState<{ pdfs: File[]; images: File[] } | null>(null);
   const [sampleBusy, setSampleBusy] = useState<'photo' | 'pdf' | null>(null);
+  const [filter, setFilter] = useState<ToolFilter>('all');
 
   const handleSmartDrop = async (files: File[]) => {
     const { valid, rejected, truncatedByBatchLimit } = await validateFiles(files, 'both', 0);
@@ -80,6 +83,9 @@ export function HomePage() {
     }
   };
 
+  const filteredTools =
+    filter === 'all' ? TOOLS : TOOLS.filter((tool) => tool.category === filter);
+
   const quickRecipes = [
     {
       title: isId ? 'PDF Portal / CPNS < 500 KB' : 'Portal / Job PDF < 500 KB',
@@ -108,19 +114,19 @@ export function HomePage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1160px] px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
+    <div className="mx-auto max-w-[1160px] px-4 py-6 sm:px-6 sm:py-9 lg:px-8">
       {/* Hero Workbench */}
       <section className="mx-auto max-w-[820px]">
         <div className="text-center">
-          <h1 className="font-display text-[28px] leading-[1.16] font-bold tracking-[-0.028em] text-text sm:text-[42px] sm:leading-[1.12]">
+          <h1 className="font-display text-[26px] leading-[1.18] font-bold tracking-[-0.028em] text-text sm:text-[40px] sm:leading-[1.12]">
             {t('home.headline')}
           </h1>
-          <p className="mx-auto mt-3 max-w-[54ch] text-sm leading-relaxed text-text-muted sm:text-base">
+          <p className="mx-auto mt-2.5 max-w-[54ch] text-sm leading-relaxed text-text-muted sm:text-base">
             {t('home.subtext')}
           </p>
         </div>
 
-        <div className="mt-6">
+        <div className="mt-5">
           <Dropzone
             accept="application/pdf,image/jpeg,image/png,image/webp,image/avif"
             acceptedMimePrefixes={['application/pdf', 'image/']}
@@ -131,18 +137,22 @@ export function HomePage() {
         </div>
 
         {/* 1-Click Instant Sample Try Bar */}
-        <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <span className="inline-flex items-center gap-1 text-xs font-medium text-text-muted">
             <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            {isId ? 'Coba langsung tanpa cari file:' : 'Try instantly with a sample:'}
+            {isId ? 'Coba langsung tanpa cari file:' : 'Try instantly:'}
           </span>
           <button
             type="button"
             disabled={sampleBusy !== null}
             onClick={() => void launchSample('photo')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3 text-xs font-medium text-text shadow-xs transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3 text-xs font-semibold text-text shadow-xs transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
           >
-            <ImageDown className="h-3.5 w-3.5" style={{ color: 'var(--accent-img)' }} aria-hidden="true" />
+            <ImageDown
+              className="h-3.5 w-3.5"
+              style={{ color: 'var(--accent-img)' }}
+              aria-hidden="true"
+            />
             <span>
               {sampleBusy === 'photo'
                 ? '...'
@@ -155,9 +165,13 @@ export function HomePage() {
             type="button"
             disabled={sampleBusy !== null}
             onClick={() => void launchSample('pdf')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3 text-xs font-medium text-text shadow-xs transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3 text-xs font-semibold text-text shadow-xs transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
           >
-            <FileDown className="h-3.5 w-3.5" style={{ color: 'var(--accent-pdf)' }} aria-hidden="true" />
+            <FileDown
+              className="h-3.5 w-3.5"
+              style={{ color: 'var(--accent-pdf)' }}
+              aria-hidden="true"
+            />
             <span>
               {sampleBusy === 'pdf'
                 ? '...'
@@ -169,25 +183,57 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Studio Tool Grid */}
-      <section aria-labelledby="all-tools-heading" className="mt-10 sm:mt-12">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 id="all-tools-heading" className="font-display text-lg font-bold tracking-tight text-text sm:text-xl">
+      {/* Categorized Studio Tool Grid */}
+      <section aria-labelledby="all-tools-heading" className="mt-9 sm:mt-11">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2
+            id="all-tools-heading"
+            className="font-display text-lg font-bold tracking-tight text-text sm:text-xl"
+          >
             {t('home.allTools')}
           </h2>
-          <span className="font-mono-num text-xs text-text-muted">
-            {TOOLS.length} {isId ? 'alat siap pakai' : 'browser tools'}
-          </span>
+
+          <div
+            role="tablist"
+            aria-label="Filter tools by category"
+            className="inline-flex items-center gap-1 rounded-full border border-border bg-surface p-1"
+          >
+            {(
+              [
+                { id: 'all', label: isId ? 'Semua (7)' : 'All (7)' },
+                { id: 'pdf', label: 'PDF (4)' },
+                { id: 'image', label: isId ? 'Gambar (3)' : 'Image (3)' },
+              ] as const
+            ).map((tab) => {
+              const active = filter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFilter(tab.id)}
+                  className={`h-7 rounded-full px-3 text-xs font-semibold transition-colors ${
+                    active
+                      ? 'bg-primary text-on-primary shadow-xs'
+                      : 'text-text-muted hover:text-text'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
-          {TOOLS.map((tool) => {
+          {filteredTools.map((tool) => {
             const Icon = tool.icon;
             return (
               <Link
                 key={tool.id}
                 to={tool.path}
-                className="studio-card-interactive group flex flex-col justify-between rounded-[var(--radius-md)] p-4.5 no-underline"
+                className="studio-card-interactive group relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-md)] p-4.5 no-underline"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -226,7 +272,7 @@ export function HomePage() {
       </section>
 
       {/* Quick Real-World Recipes */}
-      <section aria-labelledby="recipes-heading" className="mt-10 sm:mt-12">
+      <section aria-labelledby="recipes-heading" className="mt-9 sm:mt-11">
         <div className="flex items-center gap-2">
           <Zap className="h-4 w-4 text-primary" aria-hidden="true" />
           <h2 id="recipes-heading" className="font-display text-base font-bold text-text sm:text-lg">
@@ -242,14 +288,12 @@ export function HomePage() {
               className="studio-card-interactive group flex items-center justify-between gap-3 rounded-[var(--radius-md)] px-4 py-3.5 no-underline"
             >
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="font-mono-num rounded px-1.5 py-0.5 text-[10px] font-semibold"
-                    style={{ backgroundColor: rec.accentBg, color: rec.accent }}
-                  >
-                    {rec.tag}
-                  </span>
-                </div>
+                <span
+                  className="font-mono-num inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                  style={{ backgroundColor: rec.accentBg, color: rec.accent }}
+                >
+                  {rec.tag}
+                </span>
                 <p className="mt-1.5 truncate text-sm font-semibold text-text">{rec.title}</p>
                 <p className="mt-0.5 truncate text-xs text-text-muted">{rec.meta}</p>
               </div>

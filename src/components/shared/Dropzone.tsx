@@ -17,6 +17,45 @@ interface DropzoneProps {
   onFiles: (files: File[]) => void;
 }
 
+function StudioFileGraphic() {
+  return (
+    <div className="relative mx-auto flex h-16 w-28 items-center justify-center" aria-hidden="true">
+      {/* Left tilted PDF card */}
+      <div
+        className="absolute left-1.5 flex h-12 w-10 -rotate-12 flex-col items-center justify-center rounded-[9px] border border-border-strong bg-surface shadow-sm transition-transform duration-200 group-hover:-translate-x-1 group-hover:-rotate-15"
+      >
+        <span
+          className="font-mono-num rounded px-1 py-0.5 text-[9px] font-bold"
+          style={{ backgroundColor: 'var(--accent-pdf-bg)', color: 'var(--accent-pdf)' }}
+        >
+          PDF
+        </span>
+        <span className="mt-1 h-0.5 w-5 rounded bg-border-strong" />
+        <span className="mt-1 h-0.5 w-4 rounded bg-border" />
+      </div>
+
+      {/* Right tilted IMG card */}
+      <div
+        className="absolute right-1.5 flex h-12 w-10 rotate-12 flex-col items-center justify-center rounded-[9px] border border-border-strong bg-surface shadow-sm transition-transform duration-200 group-hover:translate-x-1 group-hover:rotate-15"
+      >
+        <span
+          className="font-mono-num rounded px-1 py-0.5 text-[9px] font-bold"
+          style={{ backgroundColor: 'var(--accent-img-bg)', color: 'var(--accent-img)' }}
+        >
+          IMG
+        </span>
+        <span className="mt-1 h-0.5 w-5 rounded bg-border-strong" />
+        <span className="mt-1 h-0.5 w-4 rounded bg-border" />
+      </div>
+
+      {/* Center elevated upload badge */}
+      <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-[14px] border border-primary/40 bg-primary text-on-primary shadow-overlay transition-transform duration-200 group-hover:scale-105">
+        <Upload className="h-5 w-5" />
+      </div>
+    </div>
+  );
+}
+
 export function Dropzone({
   accept,
   acceptedMimePrefixes,
@@ -189,8 +228,8 @@ export function Dropzone({
             compact ? 'studio-card' : 'studio-artboard'
           } ${stateClass} ${disabled ? 'pointer-events-none opacity-50' : ''} ${
             compact
-              ? 'flex min-h-[68px] items-center justify-between gap-4 px-4 py-3'
-              : 'flex min-h-[212px] flex-col items-center justify-center px-6 py-8 text-center sm:min-h-[244px]'
+              ? 'flex min-h-[66px] items-center justify-between gap-4 px-4 py-3'
+              : 'flex min-h-[220px] flex-col items-center justify-center px-6 py-7 text-center sm:min-h-[246px]'
           }`}
         >
           <input
@@ -204,7 +243,6 @@ export function Dropzone({
             className="sr-only"
           />
 
-          {/* Subtle viewfinder corner brackets for artboard studio aesthetic */}
           {!compact && (
             <>
               <span
@@ -239,17 +277,15 @@ export function Dropzone({
                   <p className="truncate text-xs text-text-muted">{helperText}</p>
                 </div>
               </div>
-              <span className="inline-flex h-9 shrink-0 items-center rounded-[var(--radius-sm)] border border-border-strong bg-surface-2 px-3.5 text-xs font-semibold text-text transition-colors group-hover:bg-primary group-hover:border-primary group-hover:text-on-primary">
+              <span className="inline-flex h-9 shrink-0 items-center rounded-[var(--radius-sm)] border border-border-strong bg-surface-2 px-3.5 text-xs font-semibold text-text transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-on-primary">
                 {t('home.chooseFiles')}
               </span>
             </>
           ) : (
             <>
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-[14px] border border-primary/25 bg-primary-tint text-primary shadow-xs transition-transform duration-[var(--dur-fast)] group-hover:scale-105">
-                <Upload className="h-5 w-5" aria-hidden="true" />
-              </span>
+              <StudioFileGraphic />
 
-              <p className="mt-4 font-display text-lg font-semibold tracking-tight text-text">
+              <p className="mt-3 font-display text-lg font-semibold tracking-tight text-text">
                 {dragState === 'unsupported'
                   ? t('common.unsupportedDrag')
                   : dragState === 'over'
@@ -258,7 +294,7 @@ export function Dropzone({
               </p>
 
               <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5">
-                <span className="inline-flex h-10 items-center rounded-[var(--radius-sm)] bg-primary px-4 text-sm font-semibold text-on-primary shadow-xs transition-colors group-hover:bg-primary-hover">
+                <span className="inline-flex h-10 items-center rounded-[var(--radius-sm)] bg-primary px-4.5 text-sm font-semibold text-on-primary shadow-xs transition-colors group-hover:bg-primary-hover">
                   {t('home.chooseFiles')}
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-xs text-text-muted">
@@ -278,7 +314,7 @@ export function Dropzone({
                 ))}
               </div>
 
-              <p className="mt-2.5 text-xs text-text-muted">{helperText}</p>
+              <p className="mt-2 text-xs text-text-muted">{helperText}</p>
             </>
           )}
         </label>
@@ -289,7 +325,7 @@ export function Dropzone({
               type="button"
               disabled={disabled || sampleLoading}
               onClick={onTrySample}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3.5 text-xs font-medium text-text shadow-xs transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border-strong bg-surface px-4 text-xs font-semibold text-text shadow-xs transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               <span>{sampleLoading ? 'Generating sample...' : sampleLabel}</span>

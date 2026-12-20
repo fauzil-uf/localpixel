@@ -319,6 +319,9 @@ export function CompressImagePage() {
     if (completedHistory.length > 0) {
       recordHistory(completedHistory);
     }
+    if (itemsToRun.length === 1 && completedHistory.length === 1) {
+      setCompareId(itemsToRun[0].id);
+    }
   };
 
   const handleCancel = () => {

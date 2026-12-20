@@ -309,20 +309,20 @@ export function PdfCompareView({
         <div className={mobileTab === 'original' ? 'block' : 'hidden md:block'}>
           <div className="mb-1.5 flex items-center justify-between text-xs text-text-muted">
             <span className="font-medium text-text">{t('common.original')}</span>
-            <span className="tabular-nums">{formatBytes(originalFile.size, i18n.language)}</span>
+            <span className="font-mono-num">{formatBytes(originalFile.size, i18n.language)}</span>
           </div>
-          <div className="max-h-[460px] overflow-auto rounded-[var(--radius-sm)] border border-border bg-surface-2 p-2">
-            <canvas ref={origCanvasRef} className="mx-auto block max-w-full" />
+          <div className="overflow-hidden rounded-[var(--radius-sm)] border border-border bg-surface-2 p-2">
+            <canvas ref={origCanvasRef} className="mx-auto block h-auto max-h-[520px] max-w-full" />
           </div>
         </div>
 
         <div className={mobileTab === 'result' ? 'block' : 'hidden md:block'}>
           <div className="mb-1.5 flex items-center justify-between text-xs text-text-muted">
             <span className="font-medium text-text">{t('common.result')}</span>
-            <span className="tabular-nums">{formatBytes(resultBlob.size, i18n.language)}</span>
+            <span className="font-mono-num">{formatBytes(resultBlob.size, i18n.language)}</span>
           </div>
-          <div className="max-h-[460px] overflow-auto rounded-[var(--radius-sm)] border border-border bg-surface-2 p-2">
-            <canvas ref={resCanvasRef} className="mx-auto block max-w-full" />
+          <div className="overflow-hidden rounded-[var(--radius-sm)] border border-border bg-surface-2 p-2">
+            <canvas ref={resCanvasRef} className="mx-auto block h-auto max-h-[520px] max-w-full" />
           </div>
         </div>
       </div>

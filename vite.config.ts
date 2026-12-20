@@ -5,14 +5,17 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
+    host: true,
     cors: true,
+    allowedHosts: true,
     fs: {
       strict: false,
     },
   },
   preview: {
-    cors: true,
     host: true,
+    cors: true,
+    allowedHosts: true,
   },
   optimizeDeps: {
     exclude: [
