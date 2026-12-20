@@ -30,6 +30,7 @@ import { buildOutputFileName, formatBytes } from '../../lib/format';
 import { runImageWorkerJob, type ActiveImageJob } from '../../lib/imageWorkerClient';
 import { generateSamplePhotoFile } from '../../lib/sampleGenerator';
 import { useAppStore } from '../../store/appStore';
+import { useAuthStore } from '../../store/authStore';
 import type { ImageFormat } from '../../workers/image.types';
 
 interface ImageJobRow extends FileJobItem {
@@ -48,7 +49,8 @@ export function CompressImagePage() {
   const setPendingFiles = useAppStore((s) => s.setPendingFiles);
   const pushToast = useAppStore((s) => s.pushToast);
   const announce = useAppStore((s) => s.announce);
-  const recordHistory = useAppStore((s) => s.recordHistory);
+  const recordHistory = useAuthStore((s) => s.syncRecordHistory);
+  const requestSaveToLibrary = useAuthStore((s) => s.requestSaveToLibrary);
 
   const [rows, setRows] = useState<ImageJobRow[]>([]);
   const [mode, setMode] = useState<CompressMode>('preset');
@@ -479,6 +481,11 @@ export function CompressImagePage() {
                   onDownload={(item) => {
                     if (item.resultBlob) {
                       triggerBlobDownload(item.resultBlob, item.outputName ?? item.file.name);
+                    }
+                  }}
+                  onSaveToLibrary={(item) => {
+                    if (item.resultBlob) {
+                      requestSaveToLibrary(item.resultBlob, item.outputName ?? item.file.name);
                     }
                   }}
                   onRemove={handleRemove}

@@ -30,6 +30,9 @@ export function Footer() {
           <Link to="/history" className="no-underline hover:text-text">
             {t('app.navHistory')}
           </Link>
+          <Link to="/account" className="no-underline hover:text-text">
+            {t('account.shortLabel')}
+          </Link>
         </div>
       </div>
     </footer>

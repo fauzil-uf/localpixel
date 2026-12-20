@@ -37,10 +37,12 @@ interface AppStoreState {
   presets: LocalPreset[];
   addPreset: (tool: ToolId, name: string, settings: Record<string, unknown>) => boolean;
   deletePreset: (id: string) => void;
+  replacePresets: (presets: LocalPreset[]) => void;
 
   history: LocalHistoryItem[];
   recordHistory: (entries: Array<Omit<LocalHistoryItem, 'id' | 'createdAt'>>) => void;
   clearHistory: () => void;
+  hydrateFromCloud: (presets: LocalPreset[], history: LocalHistoryItem[]) => void;
 }
 
 export const useAppStore = create<AppStoreState>((set, get) => ({
@@ -98,6 +100,11 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     saveLocalPresets(next);
     set({ presets: next });
   },
+  replacePresets: (presets) => {
+    const trimmed = presets.slice(0, 20);
+    saveLocalPresets(trimmed);
+    set({ presets: trimmed });
+  },
 
   history: loadLocalHistory(),
   recordHistory: (entries) => {
@@ -116,5 +123,15 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   clearHistory: () => {
     saveLocalHistory([]);
     set({ history: [] });
+  },
+  hydrateFromCloud: (cloudPresets, cloudHistory) => {
+    if (cloudPresets.length > 0) {
+      saveLocalPresets(cloudPresets);
+      set({ presets: cloudPresets.slice(0, 20) });
+    }
+    if (cloudHistory.length > 0) {
+      saveLocalHistory(cloudHistory);
+      set({ history: cloudHistory.slice(0, 50) });
+    }
   },
 }));

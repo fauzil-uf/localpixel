@@ -25,6 +25,7 @@ import { compressPdfFile } from '../../lib/pdfCompressEngine';
 import { getPdfInfo } from '../../lib/pdfRender';
 import { generateSamplePdfFile } from '../../lib/sampleGenerator';
 import { useAppStore } from '../../store/appStore';
+import { useAuthStore } from '../../store/authStore';
 
 interface PdfJobRow extends FileJobItem {
   pageCount: number;
@@ -37,7 +38,8 @@ export function CompressPdfPage() {
   const consumePendingFiles = useAppStore((s) => s.consumePendingFiles);
   const pushToast = useAppStore((s) => s.pushToast);
   const announce = useAppStore((s) => s.announce);
-  const recordHistory = useAppStore((s) => s.recordHistory);
+  const recordHistory = useAuthStore((s) => s.syncRecordHistory);
+  const requestSaveToLibrary = useAuthStore((s) => s.requestSaveToLibrary);
 
   const [rows, setRows] = useState<PdfJobRow[]>([]);
   const [mode, setMode] = useState<PdfMode>('preset');
@@ -370,6 +372,11 @@ export function CompressPdfPage() {
                   onDownload={(item) => {
                     if (item.resultBlob) {
                       triggerBlobDownload(item.resultBlob, item.outputName ?? item.file.name);
+                    }
+                  }}
+                  onSaveToLibrary={(item) => {
+                    if (item.resultBlob) {
+                      requestSaveToLibrary(item.resultBlob, item.outputName ?? item.file.name);
                     }
                   }}
                   onRemove={handleRemove}

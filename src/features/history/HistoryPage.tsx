@@ -5,11 +5,12 @@ import { TOOLS } from '../../components/shared/toolCatalog';
 import { Button } from '../../components/ui/Button';
 import { formatBytes, formatSavingsPercent } from '../../lib/format';
 import { useAppStore } from '../../store/appStore';
+import { useAuthStore } from '../../store/authStore';
 
 export function HistoryPage() {
   const { t, i18n } = useTranslation();
   const history = useAppStore((s) => s.history);
-  const clearHistory = useAppStore((s) => s.clearHistory);
+  const clearHistory = useAuthStore((s) => s.syncClearHistory);
 
   const toolMap = new Map(TOOLS.map((item) => [item.id, item]));
 

@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   CheckCircle2,
+  CloudUpload,
   Download,
   Eye,
   FileText,
@@ -36,6 +37,7 @@ interface FileRowProps {
   isComparing?: boolean;
   onCompare?: (item: FileJobItem) => void;
   onDownload?: (item: FileJobItem) => void;
+  onSaveToLibrary?: (item: FileJobItem) => void;
   onRemove: (item: FileJobItem) => void;
   onRetry?: (item: FileJobItem) => void;
 }
@@ -46,6 +48,7 @@ export function FileRow({
   isComparing = false,
   onCompare,
   onDownload,
+  onSaveToLibrary,
   onRemove,
   onRetry,
 }: FileRowProps) {
@@ -185,6 +188,18 @@ export function FileRow({
             >
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">{t('common.compare')}</span>
+            </button>
+          )}
+
+          {item.status === 'done' && item.resultBlob && onSaveToLibrary && (
+            <button
+              type="button"
+              onClick={() => onSaveToLibrary(item)}
+              aria-label={`${t('account.saveToLibrary')} ${item.outputName ?? item.file.name}`}
+              title={t('account.saveToLibrary')}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] border border-border-strong bg-surface text-text-muted transition-colors hover:border-primary hover:text-primary"
+            >
+              <CloudUpload className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
 

@@ -1,11 +1,12 @@
 import * as RadixPopover from '@radix-ui/react-popover';
-import { ChevronDown, History, LayoutGrid, Monitor, Moon, Sun } from 'lucide-react';
+import { ChevronDown, History, LayoutGrid, Monitor, Moon, Sun, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { setAppLanguage } from '../../lib/i18n';
 import { applyTheme, getSavedTheme, nextTheme, type ThemeChoice } from '../../lib/theme';
 import { useAppStore } from '../../store/appStore';
+import { useAuthStore } from '../../store/authStore';
 import { LogoMark } from './Logo';
 import { TOOLS } from './toolCatalog';
 
@@ -13,6 +14,8 @@ export function Header() {
   const { t, i18n } = useTranslation();
   const location = useLocation();
   const historyCount = useAppStore((s) => s.history.length);
+  const user = useAuthStore((s) => s.user);
+  const setAuthDialogOpen = useAuthStore((s) => s.setAuthDialogOpen);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [desktopMoreOpen, setDesktopMoreOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeChoice>(() => getSavedTheme());
@@ -208,7 +211,7 @@ export function Header() {
           </RadixPopover.Root>
         </nav>
 
-        {/* Right: History + EN/ID + Theme */}
+        {/* Right: History + EN/ID + Theme + Account/Sign in */}
         <div className="flex shrink-0 items-center gap-1.5">
           <Link
             to="/history"
@@ -247,6 +250,29 @@ export function Header() {
           >
             <ThemeIcon className="h-4 w-4" aria-hidden="true" />
           </button>
+
+          {user ? (
+            <Link
+              to="/account"
+              aria-label={t('account.title')}
+              title={user.email ?? t('account.title')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-primary/40 bg-primary-tint px-2.5 text-xs font-semibold text-primary no-underline hover:brightness-95"
+            >
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-on-primary">
+                {(user.email?.[0] ?? 'U').toUpperCase()}
+              </span>
+              <span className="hidden sm:inline">{t('account.shortLabel')}</span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAuthDialogOpen(true)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 text-xs font-semibold text-text transition-colors hover:border-primary hover:text-primary"
+            >
+              <User className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">{t('auth.signInButton')}</span>
+            </button>
+          )}
         </div>
       </div>
     </header>

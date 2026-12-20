@@ -30,6 +30,7 @@
     "@radix-ui/react-switch": "^1.4.6",
     "@radix-ui/react-tabs": "^1.2.6",
     "@radix-ui/react-tooltip": "^1.5.1",
+    "@supabase/supabase-js": "^2.120.1",
     "fflate": "^0.8.4",
     "i18next": "^27.2.15",
     "lucide-react": "^1.94.0",

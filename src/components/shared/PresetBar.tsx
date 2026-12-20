@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ToolId } from '../../lib/localStore';
 import { useAppStore } from '../../store/appStore';
+import { useAuthStore } from '../../store/authStore';
 import { Button } from '../ui/Button';
 
 interface PresetBarProps {
@@ -15,24 +16,27 @@ interface PresetBarProps {
 export function PresetBar({ tool, currentSettings, onApply, disabled = false }: PresetBarProps) {
   const { t } = useTranslation();
   const presets = useAppStore((s) => s.presets);
-  const addPreset = useAppStore((s) => s.addPreset);
-  const deletePreset = useAppStore((s) => s.deletePreset);
   const pushToast = useAppStore((s) => s.pushToast);
+  const syncAddPreset = useAuthStore((s) => s.syncAddPreset);
+  const syncDeletePreset = useAuthStore((s) => s.syncDeletePreset);
 
   const [saving, setSaving] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [name, setName] = useState('');
 
   const toolPresets = presets.filter((p) => p.tool === tool);
 
-  const handleSave = () => {
-    if (!name.trim()) return;
-    const ok = addPreset(tool, name, currentSettings);
+  const handleSave = async () => {
+    if (!name.trim() || submitting) return;
+    setSubmitting(true);
+    const ok = await syncAddPreset(tool, name, currentSettings);
+    setSubmitting(false);
     if (ok) {
       pushToast({ message: `Saved preset "${name.trim()}"`, variant: 'success' });
       setName('');
       setSaving(false);
     } else {
-      pushToast({ message: 'Maximum 20 local presets reached.', variant: 'warning' });
+      pushToast({ message: 'Maximum 20 presets reached.', variant: 'warning' });
     }
   };
 
@@ -59,12 +63,18 @@ export function PresetBar({ tool, currentSettings, onApply, disabled = false }: 
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') handleSave();
+              if (e.key === 'Enter') void handleSave();
             }}
             placeholder={t('common.presetNamePlaceholder')}
             className="h-9 min-w-0 flex-1 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 text-xs text-text"
           />
-          <Button size="sm" variant="secondary" onClick={handleSave} disabled={!name.trim()}>
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={submitting}
+            onClick={() => void handleSave()}
+            disabled={!name.trim() || submitting}
+          >
             {t('common.save')}
           </Button>
         </div>
@@ -88,7 +98,7 @@ export function PresetBar({ tool, currentSettings, onApply, disabled = false }: 
               <button
                 type="button"
                 aria-label={`Delete preset ${preset.name}`}
-                onClick={() => deletePreset(preset.id)}
+                onClick={() => void syncDeletePreset(preset.id)}
                 className="inline-flex h-6 w-6 items-center justify-center border-l border-border text-text-muted hover:bg-danger-bg hover:text-danger"
               >
                 <Trash2 className="h-3 w-3" aria-hidden="true" />

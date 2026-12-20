@@ -7,9 +7,12 @@ import {
   Routes,
   useLocation,
 } from 'react-router-dom';
+import { AuthDialog } from '../components/shared/AuthDialog';
 import { Footer } from '../components/shared/Footer';
 import { Header } from '../components/shared/Header';
+import { SaveToLibraryDialog } from '../components/shared/SaveToLibraryDialog';
 import { ToastStack } from '../components/ui/ToastStack';
+import { AccountPage } from '../features/account/AccountPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { HomePage } from '../features/home/HomePage';
 import { CompressImagePage } from '../features/image-compress/CompressImagePage';
@@ -19,12 +22,8 @@ import { CompressPdfPage } from '../features/pdf-compress/CompressPdfPage';
 import { ImageToPdfPage } from '../features/pdf-convert/ImageToPdfPage';
 import { PdfToImagePage } from '../features/pdf-convert/PdfToImagePage';
 import { MergePdfPage } from '../features/pdf-merge/MergePdfPage';
+import { useAuthStore } from '../store/authStore';
 
-/**
- * Use MemoryRouter inside embedded/sandboxed preview iframes or non-root/non-slash pathnames
- * (where BrowserRouter's matchRoutes returns null and history.pushState throws SecurityError).
- * Top-level browser tabs keep clean URLs via BrowserRouter.
- */
 function shouldUseMemoryRouter(): boolean {
   try {
     if (typeof window === 'undefined') return true;
@@ -115,6 +114,12 @@ function NotFoundPage() {
 const USE_MEMORY_ROUTER = shouldUseMemoryRouter();
 
 function AppShell() {
+  const initAuthIfHinted = useAuthStore((s) => s.initAuthIfHinted);
+
+  useEffect(() => {
+    void initAuthIfHinted();
+  }, [initAuthIfHinted]);
+
   return (
     <>
       <ScrollToTop />
@@ -141,12 +146,16 @@ function AppShell() {
               <Route path="/id/merge-pdf" element={<MergePdfPage />} />
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/id/history" element={<HistoryPage />} />
+              <Route path="/account" element={<AccountPage />} />
+              <Route path="/id/account" element={<AccountPage />} />
               <Route path="*" element={USE_MEMORY_ROUTER ? <HomePage /> : <NotFoundPage />} />
             </Routes>
           </RouteErrorBoundary>
         </main>
         <Footer />
         <ToastStack />
+        <AuthDialog />
+        <SaveToLibraryDialog />
       </div>
     </>
   );
