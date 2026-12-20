@@ -267,6 +267,8 @@ export function Header() {
             <button
               type="button"
               onClick={() => setAuthDialogOpen(true)}
+              aria-label={t('auth.signInButton')}
+              title={t('auth.signInButton')}
               className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 text-xs font-semibold text-text transition-colors hover:border-primary hover:text-primary"
             >
               <User className="h-3.5 w-3.5" aria-hidden="true" />
