@@ -3,6 +3,7 @@ import type {
   ImageWorkerResponse,
   ImageWorkerSuccess,
 } from '../workers/image.types';
+import { processImageInMainThreadFallback } from './imageFallbackEngine';
 
 export interface ActiveImageJob {
   promise: Promise<ImageWorkerSuccess>;
@@ -66,28 +67,21 @@ function runSingleWorkerAttempt(
 
 /**
  * Runs an image job in a dedicated Web Worker with instant cancellation via worker.terminate().
- * Automatically falls back to pure OffscreenCanvas mode if a WASM codec fetch fails transiently.
+ * If the external Web Worker or WASM asset fails to load, falls back seamlessly to the in-bundle engine.
  */
 export function runImageWorkerJob(
   request: ImageWorkerRequest,
   onProgress?: (percent: number) => void,
 ): ActiveImageJob {
-  const backupBuffer = request.skipWasm ? null : request.buffer.slice(0);
+  const backupBuffer = request.buffer.slice(0);
   let cancelled = false;
   let current = runSingleWorkerAttempt(request, onProgress);
 
-  const promise = current.promise.catch((err) => {
+  const promise = current.promise.catch(async (err) => {
     if (cancelled || (err instanceof Error && err.name === 'AbortError')) {
       throw err;
     }
-    if (!request.skipWasm && backupBuffer) {
-      current = runSingleWorkerAttempt(
-        { ...request, buffer: backupBuffer, skipWasm: true },
-        onProgress,
-      );
-      return current.promise;
-    }
-    throw err;
+    return processImageInMainThreadFallback({ ...request, buffer: backupBuffer }, onProgress);
   });
 
   const cancel = () => {
