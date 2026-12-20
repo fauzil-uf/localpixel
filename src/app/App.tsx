@@ -1,5 +1,12 @@
 import { Component, useEffect, type ErrorInfo, type ReactNode } from 'react';
-import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Link,
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
 import { Footer } from '../components/shared/Footer';
 import { Header } from '../components/shared/Header';
 import { ToastStack } from '../components/ui/ToastStack';
@@ -12,6 +19,27 @@ import { CompressPdfPage } from '../features/pdf-compress/CompressPdfPage';
 import { ImageToPdfPage } from '../features/pdf-convert/ImageToPdfPage';
 import { PdfToImagePage } from '../features/pdf-convert/PdfToImagePage';
 import { MergePdfPage } from '../features/pdf-merge/MergePdfPage';
+
+/**
+ * Use MemoryRouter inside embedded/sandboxed preview iframes or non-root/non-slash pathnames
+ * (where BrowserRouter's matchRoutes returns null and history.pushState throws SecurityError).
+ * Top-level browser tabs keep clean URLs via BrowserRouter.
+ */
+function shouldUseMemoryRouter(): boolean {
+  try {
+    if (typeof window === 'undefined') return true;
+    if (window.self !== window.top) return true;
+    if (window.origin === 'null') return true;
+    if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') {
+      return true;
+    }
+    if (!window.location.pathname.startsWith('/')) return true;
+    window.history.replaceState(window.history.state, '', window.location.href);
+    return false;
+  } catch {
+    return true;
+  }
+}
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -44,11 +72,10 @@ class RouteErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryStat
               type="button"
               onClick={() => {
                 this.setState({ hasError: false, message: '' });
-                window.location.href = '/';
               }}
               className="mt-5 inline-flex h-10 items-center rounded-[var(--radius-sm)] bg-primary px-4 text-sm font-semibold text-on-primary hover:bg-primary-hover"
             >
-              Reload LocalPixel
+              Try again
             </button>
           </div>
         </div>
@@ -85,9 +112,11 @@ function NotFoundPage() {
   );
 }
 
-export function App() {
+const USE_MEMORY_ROUTER = shouldUseMemoryRouter();
+
+function AppShell() {
   return (
-    <BrowserRouter>
+    <>
       <ScrollToTop />
       <div className="flex min-h-dvh flex-col bg-bg text-text">
         <Header />
@@ -112,13 +141,29 @@ export function App() {
               <Route path="/id/merge-pdf" element={<MergePdfPage />} />
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/id/history" element={<HistoryPage />} />
-              <Route path="*" element={<NotFoundPage />} />
+              <Route path="*" element={USE_MEMORY_ROUTER ? <HomePage /> : <NotFoundPage />} />
             </Routes>
           </RouteErrorBoundary>
         </main>
         <Footer />
         <ToastStack />
       </div>
+    </>
+  );
+}
+
+export function App() {
+  if (USE_MEMORY_ROUTER) {
+    return (
+      <MemoryRouter initialEntries={['/']}>
+        <AppShell />
+      </MemoryRouter>
+    );
+  }
+
+  return (
+    <BrowserRouter>
+      <AppShell />
     </BrowserRouter>
   );
 }
