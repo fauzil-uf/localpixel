@@ -175,7 +175,7 @@ export function Header() {
                     : 'border-transparent text-text-muted hover:bg-surface-2 hover:text-text'
                 }`}
               >
-                <span>PDF ↔ Img</span>
+                <span>{currentLang === 'id' ? 'PDF Lainnya' : 'More PDF'}</span>
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </RadixPopover.Trigger>

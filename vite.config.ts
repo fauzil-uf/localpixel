@@ -25,6 +25,8 @@ export default defineConfig({
       '@jsquash/png',
       '@jsquash/oxipng',
       '@jsquash/resize',
+      '@imgly/background-removal',
+      'onnxruntime-web',
     ],
   },
   worker: {

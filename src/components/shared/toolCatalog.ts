@@ -6,6 +6,7 @@ import {
   ImageDown,
   Maximize2,
   RefreshCw,
+  UserSquare2,
   type LucideIcon,
 } from 'lucide-react';
 import type { ToolId } from '../../lib/localStore';
@@ -47,6 +48,18 @@ export const TOOLS: ToolMeta[] = [
     icon: ImageDown,
     accentColor: 'var(--accent-img)',
     accentBg: 'var(--accent-img-bg)',
+  },
+  {
+    id: 'image_background',
+    path: '/background-photo',
+    nameKey: 'tools.bgPhoto.name',
+    shortKey: 'tools.bgPhoto.short',
+    railLabel: 'ID / BG Photo',
+    badge: 'Red · Blue · 3×4',
+    category: 'image',
+    icon: UserSquare2,
+    accentColor: 'var(--accent-bg-edit)',
+    accentBg: 'var(--accent-bg-edit-bg)',
   },
   {
     id: 'image_resize',

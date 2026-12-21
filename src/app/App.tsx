@@ -15,6 +15,7 @@ import { ToastStack } from '../components/ui/ToastStack';
 import { AccountPage } from '../features/account/AccountPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { HomePage } from '../features/home/HomePage';
+import { BackgroundPhotoPage } from '../features/image-background/BackgroundPhotoPage';
 import { CompressImagePage } from '../features/image-compress/CompressImagePage';
 import { ConvertImagePage } from '../features/image-convert/ConvertImagePage';
 import { ResizeImagePage } from '../features/image-resize/ResizeImagePage';
@@ -134,6 +135,8 @@ function AppShell() {
               <Route path="/id/compress-pdf" element={<CompressPdfPage />} />
               <Route path="/compress-image" element={<CompressImagePage />} />
               <Route path="/id/compress-image" element={<CompressImagePage />} />
+              <Route path="/background-photo" element={<BackgroundPhotoPage />} />
+              <Route path="/id/background-photo" element={<BackgroundPhotoPage />} />
               <Route path="/resize-image" element={<ResizeImagePage />} />
               <Route path="/id/resize-image" element={<ResizeImagePage />} />
               <Route path="/convert-image" element={<ConvertImagePage />} />

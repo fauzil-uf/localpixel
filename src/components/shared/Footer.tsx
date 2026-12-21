@@ -24,6 +24,9 @@ export function Footer() {
           <Link to="/compress-image" className="no-underline hover:text-text">
             {t('tools.compressImage.name')}
           </Link>
+          <Link to="/background-photo" className="no-underline hover:text-text">
+            {t('tools.bgPhoto.name')}
+          </Link>
           <Link to="/merge-pdf" className="no-underline hover:text-text">
             {t('tools.mergePdf.name')}
           </Link>

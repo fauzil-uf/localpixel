@@ -1,6 +1,7 @@
 export type ToolId =
   | 'pdf_compress'
   | 'image_compress'
+  | 'image_background'
   | 'image_resize'
   | 'image_convert'
   | 'image_to_pdf'

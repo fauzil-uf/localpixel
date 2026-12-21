@@ -83,10 +83,21 @@ export function HomePage() {
     }
   };
 
+  const pdfToolCount = TOOLS.filter((tool) => tool.category === 'pdf').length;
+  const imageToolCount = TOOLS.filter((tool) => tool.category === 'image').length;
+
   const filteredTools =
     filter === 'all' ? TOOLS : TOOLS.filter((tool) => tool.category === filter);
 
   const quickRecipes = [
+    {
+      title: isId ? 'Pas Foto Formal Latar Merah / Biru' : 'Formal Red / Blue ID Photo',
+      meta: isId ? 'Ganti latar + ukuran 3×4 & 4×6 siap cetak' : 'Replace backdrop + 3×4 & 4×6 framing',
+      tag: 'Merah · 3×4',
+      to: '/background-photo',
+      accent: 'var(--accent-bg-edit)',
+      accentBg: 'var(--accent-bg-edit-bg)',
+    },
     {
       title: isId ? 'PDF Portal / CPNS < 500 KB' : 'Portal / Job PDF < 500 KB',
       meta: isId ? 'Target cepat + fallback manual' : 'Quick target + manual fallback',
@@ -102,14 +113,6 @@ export function HomePage() {
       to: '/compress-image',
       accent: 'var(--accent-img)',
       accentBg: 'var(--accent-img-bg)',
-    },
-    {
-      title: isId ? 'Gabung & Rapikan Halaman PDF' : 'Merge & Reorder PDF Pages',
-      meta: isId ? 'Susun, putar, hapus lalu kompres' : 'Reorder, rotate, delete & shrink',
-      tag: 'Multi-PDF',
-      to: '/merge-pdf',
-      accent: 'var(--accent-merge)',
-      accentBg: 'var(--accent-merge-bg)',
     },
   ];
 
@@ -200,9 +203,9 @@ export function HomePage() {
           >
             {(
               [
-                { id: 'all', label: isId ? 'Semua (7)' : 'All (7)' },
-                { id: 'pdf', label: 'PDF (4)' },
-                { id: 'image', label: isId ? 'Gambar (3)' : 'Image (3)' },
+                { id: 'all', label: isId ? `Semua (${TOOLS.length})` : `All (${TOOLS.length})` },
+                { id: 'pdf', label: `PDF (${pdfToolCount})` },
+                { id: 'image', label: isId ? `Gambar (${imageToolCount})` : `Image (${imageToolCount})` },
               ] as const
             ).map((tab) => {
               const active = filter === tab.id;
