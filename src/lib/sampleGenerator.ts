@@ -411,3 +411,190 @@ export async function generateSamplePortraitFile(
   canvas.height = 0;
   return new File([blob], name, { type: 'image/png' });
 }
+
+/**
+ * Generates two crisp front-and-back formal document pages (e.g. diploma front & transcript back)
+ * so users can test multi-page Image-to-PDF layout, rotation, and target-size compression.
+ */
+export async function generateSampleDocumentImages(): Promise<[File, File]> {
+  const renderPage = async (
+    filename: string,
+    title: string,
+    subtitle: string,
+    isBack: boolean,
+  ): Promise<File> => {
+    const width = 1600;
+    const height = 1130;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D unavailable');
+
+    // Fine cream paper gradient + subtle grain so file size is realistic (~350-650 KB PNG)
+    const bg = ctx.createLinearGradient(0, 0, width, height);
+    bg.addColorStop(0, '#fcfaf5');
+    bg.addColorStop(1, '#f4efe2');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle paper grain & guilloche lines
+    const imgData = ctx.getImageData(0, 0, width, height);
+    const d = imgData.data;
+    let seed = isBack ? 918273 : 135791;
+    for (let i = 0; i < d.length; i += 4) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const n = ((seed >>> 24) & 7) - 3;
+      d[i] = Math.min(255, Math.max(0, d[i] + n));
+      d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
+      d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    // Double formal ornamental frame
+    ctx.strokeStyle = '#0f4c3a';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(54, 54, width - 108, height - 108);
+    ctx.strokeStyle = '#b48a3c';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(72, 72, width - 144, height - 144);
+
+    // Header
+    ctx.fillStyle = '#0f172a';
+    ctx.textAlign = 'center';
+    ctx.font = '700 44px serif';
+    ctx.fillText(title, width / 2, 185);
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 22px sans-serif';
+    ctx.fillText(subtitle, width / 2, 232);
+
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(220, 268);
+    ctx.lineTo(width - 220, 268);
+    ctx.stroke();
+
+    if (!isBack) {
+      // Front page: Certificate body + stamp + signature line
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '500 26px sans-serif';
+      ctx.fillText('Diberikan kepada / Awarded to:', width / 2, 356);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 50px serif';
+      ctx.fillText('CONTOH NAMA LENGKAP, S.Kom.', width / 2, 434);
+      ctx.fillStyle = '#334155';
+      ctx.font = '400 24px sans-serif';
+      ctx.fillText(
+        'Nomor Seri Dokumen: LPX-2026-004182 · Program Studi Teknik Informatika',
+        width / 2,
+        510,
+      );
+      ctx.fillText(
+        'Telah menyelesaikan seluruh persyaratan akademik dengan predikat Sangat Memuaskan.',
+        width / 2,
+        558,
+      );
+
+      // Circular official seal on bottom-left
+      ctx.save();
+      ctx.translate(360, 815);
+      ctx.strokeStyle = 'rgba(15, 76, 58, 0.72)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 82, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 66, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(15, 76, 58, 0.8)';
+      ctx.font = '700 18px sans-serif';
+      ctx.fillText('STEMPEL', 0, -6);
+      ctx.fillText('SAMPEL', 0, 18);
+      ctx.restore();
+
+      // Signature block on bottom-right
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '500 22px sans-serif';
+      ctx.fillText('Jakarta, 2026', 1180, 742);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(1060, 845);
+      ctx.bezierCurveTo(1110, 785, 1175, 875, 1295, 815);
+      ctx.stroke();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(1010, 875);
+      ctx.lineTo(1350, 875);
+      ctx.stroke();
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 20px sans-serif';
+      ctx.fillText('Rektor / Pimpinan Instansi', 1180, 912);
+    } else {
+      // Back page: Structured grade / transcript table
+      const startX = 160;
+      const tableW = width - 320;
+      const rows = [
+        ['No', 'Mata Pelajaran / Mata Kuliah', 'SKS', 'Nilai'],
+        ['01', 'Algoritma & Struktur Data', '4', 'A (4.00)'],
+        ['02', 'Sistem Basis Data & Keamanan Informasi', '3', 'A (4.00)'],
+        ['03', 'Rekayasa Perangkat Lunak', '3', 'A- (3.75)'],
+        ['04', 'Jaringan Komputer & Sistem Terdistribusi', '3', 'A (4.00)'],
+        ['05', 'Tugas Akhir / Skripsi', '6', 'A (4.00)'],
+      ];
+
+      rows.forEach((cols, rIdx) => {
+        const y = 320 + rIdx * 82;
+        ctx.fillStyle = rIdx === 0 ? '#0f4c3a' : rIdx % 2 === 0 ? '#f8fafc' : '#ffffff';
+        ctx.fillRect(startX, y, tableW, 82);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(startX, y, tableW, 82);
+
+        ctx.fillStyle = rIdx === 0 ? '#ffffff' : '#0f172a';
+        ctx.font = rIdx === 0 ? '700 22px sans-serif' : '500 22px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(cols[0], startX + 28, y + 50);
+        ctx.fillText(cols[1], startX + 120, y + 50);
+        ctx.textAlign = 'center';
+        ctx.fillText(cols[2], startX + tableW - 260, y + 50);
+        ctx.fillText(cols[3], startX + tableW - 110, y + 50);
+      });
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 24px sans-serif';
+      ctx.fillText('Indeks Prestasi Kumulatif (IPK): 3.94 / 4.00 · Halaman Belakang', width / 2, 905);
+    }
+
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error('Sample document generation failed'))),
+        'image/png',
+      );
+    });
+    canvas.width = 0;
+    canvas.height = 0;
+    return new File([blob], filename, { type: 'image/png' });
+  };
+
+  const [front, back] = await Promise.all([
+    renderPage(
+      'ijazah-depan-sampel.png',
+      'IJAZAH SARJANA (SAMPEL)',
+      'HALAMAN DEPAN · DOKUMEN UJI LOCALPIXEL',
+      false,
+    ),
+    renderPage(
+      'ijazah-belakang-sampel.png',
+      'TRANSKRIP NILAI (SAMPEL)',
+      'HALAMAN BELAKANG · DAFTAR NILAI RESMI',
+      true,
+    ),
+  ]);
+  return [front, back];
+}
+
