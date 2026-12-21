@@ -130,7 +130,12 @@
     "chainToCompressPdf": "Kompres PDF ini",
     "chainToResize": "Ubah ukuran gambar hasil",
     "chainToImageToPdf": "Gabungkan jadi PDF",
-    "chainToConvert": "Konversi format hasil"
+    "chainToConvert": "Konversi format hasil",
+    "outputFileName": "Nama file keluaran",
+    "outputFileNameHelper": "Kosongkan untuk nama otomatis. Ekstensi file dijaga otomatis.",
+    "renameOutput": "Klik untuk ubah nama file hasil",
+    "fileNamePrefix": "Awalan nama file",
+    "fileNamePrefixHelper": "Dipakai sebagai awalan-page-01, awalan-page-02, dst."
   },
   "compressPdf": {
     "subtitle": "Kecilkan ukuran file PDF sambil menjaga teks tetap bisa diseleksi dan tajam.",

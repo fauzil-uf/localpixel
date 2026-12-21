@@ -379,6 +379,11 @@ export function CompressPdfPage() {
                       requestSaveToLibrary(item.resultBlob, item.outputName ?? item.file.name);
                     }
                   }}
+                  onRenameOutput={(item, nextName) =>
+                    setRows((prev) =>
+                      prev.map((r) => (r.id === item.id ? { ...r, outputName: nextName } : r)),
+                    )
+                  }
                   onRemove={handleRemove}
                   onRetry={(item) => void processRows([item.id])}
                 />

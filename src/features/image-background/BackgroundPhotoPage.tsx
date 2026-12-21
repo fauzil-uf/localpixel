@@ -24,6 +24,7 @@ import { Dropzone } from '../../components/shared/Dropzone';
 import { PresetBar } from '../../components/shared/PresetBar';
 import { ToolLayout } from '../../components/shared/ToolLayout';
 import { Button } from '../../components/ui/Button';
+import { FileNameInput } from '../../components/ui/FileNameInput';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { Select } from '../../components/ui/Select';
 import { Slider } from '../../components/ui/Slider';
@@ -50,7 +51,7 @@ import {
 } from '../../lib/backgroundEngine';
 import { triggerBlobDownload } from '../../lib/download';
 import { validateFiles } from '../../lib/fileValidation';
-import { formatBytes } from '../../lib/format';
+import { formatBytes, resolveCustomFileName, splitFileName } from '../../lib/format';
 import { generateSamplePortraitFile } from '../../lib/sampleGenerator';
 import { useAppStore } from '../../store/appStore';
 import { useAuthStore } from '../../store/authStore';
@@ -106,8 +107,9 @@ export function BackgroundPhotoPage() {
   const [edgeFeather, setEdgeFeather] = useState(1);
   const [defringe, setDefringe] = useState(true);
 
-  // Output format & quality
+  // Output format, filename & quality
   const [outputFormat, setOutputFormat] = useState<BgOutputFormat>('jpeg');
+  const [customFileName, setCustomFileName] = useState('');
   const [quality, setQuality] = useState(92);
   const [exporting, setExporting] = useState(false);
 
@@ -137,6 +139,23 @@ export function BackgroundPhotoPage() {
 
   const effectiveFormat: BgOutputFormat =
     bgColor === null && outputFormat === 'jpeg' ? 'png' : outputFormat;
+  const outputExt = effectiveFormat === 'jpeg' ? 'jpg' : effectiveFormat;
+
+  const defaultOutputName = useMemo(
+    () =>
+      buildBackgroundOutputName(
+        sourceFile?.name ?? 'pas-foto.jpg',
+        bgColor,
+        frame,
+        effectiveFormat,
+      ),
+    [sourceFile?.name, bgColor, frame, effectiveFormat],
+  );
+
+  const resolvedOutputName = useMemo(
+    () => resolveCustomFileName(customFileName, defaultOutputName, outputExt),
+    [customFileName, defaultOutputName, outputExt],
+  );
 
   const outputDims = useMemo(() => {
     if (!portrait) return null;
@@ -518,8 +537,7 @@ export function BackgroundPhotoPage() {
       effectiveFormat,
       quality,
     );
-    const fileName = buildBackgroundOutputName(sourceFile.name, bgColor, frame, effectiveFormat);
-    return { ...res, fileName };
+    return { ...res, fileName: resolvedOutputName };
   };
 
   const handleDownload = async () => {
@@ -589,6 +607,7 @@ export function BackgroundPhotoPage() {
     setProcessing(false);
     setProgress(null);
     setBrushMode('off');
+    setCustomFileName('');
     manualMaskRef.current = null;
     undoStackRef.current = [];
     setUndoCount(0);
@@ -686,8 +705,8 @@ export function BackgroundPhotoPage() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <UserSquare2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span className="truncate text-sm font-semibold text-text">
-                      {sourceFile.name}
+                    <span className="truncate text-sm font-semibold text-text" title={resolvedOutputName}>
+                      {resolvedOutputName}
                     </span>
                   </div>
                   {outputDims && (
@@ -1346,6 +1365,16 @@ export function BackgroundPhotoPage() {
                 onChange={setQuality}
               />
             )}
+
+            <FileNameInput
+              label={t('common.outputFileName')}
+              value={customFileName}
+              placeholder={splitFileName(defaultOutputName).stem}
+              extension={outputExt}
+              helper={t('common.outputFileNameHelper')}
+              disabled={processing}
+              onChange={setCustomFileName}
+            />
 
             <PresetBar
               tool="image_background"

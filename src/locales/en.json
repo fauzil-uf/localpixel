@@ -130,7 +130,12 @@
     "chainToCompressPdf": "Compress this PDF",
     "chainToResize": "Resize output images",
     "chainToImageToPdf": "Combine into a PDF",
-    "chainToConvert": "Convert output format"
+    "chainToConvert": "Convert output format",
+    "outputFileName": "Output filename",
+    "outputFileNameHelper": "Leave blank to use the automatic name. Extension is preserved.",
+    "renameOutput": "Click to rename output file",
+    "fileNamePrefix": "Filename prefix",
+    "fileNamePrefixHelper": "Applied as prefix-page-01, prefix-page-02, etc."
   },
   "compressPdf": {
     "subtitle": "Shrink PDF file size while keeping text selectable and sharp.",

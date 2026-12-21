@@ -1,16 +1,25 @@
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
   CloudUpload,
   Download,
   Eye,
   FileText,
   Image as ImageIcon,
+  Pencil,
   RotateCcw,
   X,
 } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatBytes, formatSavingsPercent, middleTruncate } from '../../lib/format';
+import {
+  formatBytes,
+  formatSavingsPercent,
+  middleTruncate,
+  resolveCustomFileName,
+  splitFileName,
+} from '../../lib/format';
 
 export type JobStatus = 'queued' | 'processing' | 'done' | 'failed';
 
@@ -38,6 +47,7 @@ interface FileRowProps {
   onCompare?: (item: FileJobItem) => void;
   onDownload?: (item: FileJobItem) => void;
   onSaveToLibrary?: (item: FileJobItem) => void;
+  onRenameOutput?: (item: FileJobItem, nextOutputName: string) => void;
   onRemove: (item: FileJobItem) => void;
   onRetry?: (item: FileJobItem) => void;
 }
@@ -49,12 +59,33 @@ export function FileRow({
   onCompare,
   onDownload,
   onSaveToLibrary,
+  onRenameOutput,
   onRemove,
   onRetry,
 }: FileRowProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const isPdf = item.file.type === 'application/pdf' || item.file.name.toLowerCase().endsWith('.pdf');
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+
+  const currentOutputName = item.outputName ?? item.file.name;
+  const { stem: outputStem, ext: outputExt } = splitFileName(currentOutputName);
+
+  const startRename = () => {
+    setNameDraft(outputStem);
+    setEditingName(true);
+  };
+
+  const commitRename = () => {
+    if (onRenameOutput) {
+      const resolved = resolveCustomFileName(nameDraft, currentOutputName, outputExt);
+      if (resolved !== currentOutputName) {
+        onRenameOutput(item, resolved);
+      }
+    }
+    setEditingName(false);
+  };
 
   const savingsPct =
     item.resultBlob !== undefined
@@ -150,6 +181,58 @@ export function FileRow({
                     className="h-full rounded-full bg-primary transition-all duration-300"
                     style={{ width: `${remainingRatio}%` }}
                   />
+                </div>
+              )}
+
+              {onRenameOutput && (
+                <div className="pt-0.5">
+                  {editingName ? (
+                    <div className="flex max-w-[340px] items-center gap-1.5">
+                      <div className="flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded-[6px] border border-primary bg-surface">
+                        <input
+                          type="text"
+                          autoFocus
+                          maxLength={100}
+                          value={nameDraft}
+                          aria-label={t('common.outputFileName')}
+                          onChange={(e) => setNameDraft(e.target.value)}
+                          onBlur={commitRename}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') commitRename();
+                            if (e.key === 'Escape') setEditingName(false);
+                          }}
+                          className="h-full min-w-0 flex-1 bg-transparent px-2 text-xs text-text focus:outline-none"
+                        />
+                        {outputExt && (
+                          <span className="font-mono-num flex h-full shrink-0 items-center border-l border-border bg-surface-2 px-1.5 text-[11px] text-text-muted">
+                            .{outputExt}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={commitRename}
+                        aria-label={t('common.save')}
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary text-on-primary"
+                      >
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={startRename}
+                      title={t('common.renameOutput')}
+                      className="group inline-flex max-w-full items-center gap-1.5 rounded-[6px] px-1.5 py-0.5 -ml-1.5 text-[11px] text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                    >
+                      <span className="font-mono-num truncate">→ {currentOutputName}</span>
+                      <Pencil
+                        className="h-3 w-3 shrink-0 opacity-65 group-hover:text-primary group-hover:opacity-100"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  )}
                 </div>
               )}
             </div>

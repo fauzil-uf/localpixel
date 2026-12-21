@@ -55,6 +55,33 @@ export function buildOutputFileName(
   return sanitizeFileName(`${stem}-${suffix}.${finalExt}`);
 }
 
+/**
+ * Resolves a user-entered custom filename (stem or full name) while keeping the required
+ * output extension, preventing duplicate extensions like ".jpg.jpg", and falling back cleanly
+ * to `defaultName` when empty.
+ */
+export function resolveCustomFileName(
+  customInput: string,
+  defaultName: string,
+  requiredExt?: string,
+): string {
+  const { ext: fallbackExt } = splitFileName(defaultName);
+  const ext = (requiredExt ?? fallbackExt).replace(/^\.+/, '').toLowerCase();
+  const trimmed = customInput.trim();
+  if (!trimmed) {
+    return sanitizeFileName(defaultName);
+  }
+  const suffix = ext ? `.${ext}` : '';
+  const withoutMatchingExt =
+    suffix && trimmed.toLowerCase().endsWith(suffix)
+      ? trimmed.slice(0, -suffix.length).trim()
+      : trimmed;
+  if (!withoutMatchingExt) {
+    return sanitizeFileName(defaultName);
+  }
+  return sanitizeFileName(ext ? `${withoutMatchingExt}.${ext}` : withoutMatchingExt);
+}
+
 export function middleTruncate(text: string, maxLength = 34): string {
   if (text.length <= maxLength) return text;
   const keepStart = Math.ceil((maxLength - 3) * 0.6);

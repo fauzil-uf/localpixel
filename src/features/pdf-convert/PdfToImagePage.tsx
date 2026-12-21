@@ -5,11 +5,12 @@ import { useNavigate } from 'react-router-dom';
 import { Dropzone } from '../../components/shared/Dropzone';
 import { ToolLayout } from '../../components/shared/ToolLayout';
 import { Button } from '../../components/ui/Button';
+import { FileNameInput } from '../../components/ui/FileNameInput';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { Select } from '../../components/ui/Select';
 import { downloadAsZip, triggerBlobDownload } from '../../lib/download';
 import { validateFiles } from '../../lib/fileValidation';
-import { formatBytes, parsePageRange, splitFileName } from '../../lib/format';
+import { formatBytes, parsePageRange, sanitizeFileName, splitFileName } from '../../lib/format';
 import { getPdfInfo, openPdfDocument, renderPdfPageToBlob } from '../../lib/pdfRender';
 import { useAppStore } from '../../store/appStore';
 
@@ -39,6 +40,7 @@ export function PdfToImagePage() {
   const [thumbUrl, setThumbUrl] = useState<string | undefined>();
   const [rangeText, setRangeText] = useState('');
   const [rangeError, setRangeError] = useState<string | null>(null);
+  const [customPrefix, setCustomPrefix] = useState('');
   const [format, setFormat] = useState<ExportFormat>('png');
   const [scale, setScale] = useState<ScaleOption>('2');
   const [exporting, setExporting] = useState(false);
@@ -71,6 +73,7 @@ export function PdfToImagePage() {
         setThumbUrl(info.thumbnailUrl);
         setRangeText('');
         setRangeError(null);
+        setCustomPrefix('');
       } catch {
         pushToast({ message: t('errors.PDF_UNREADABLE'), variant: 'error' });
       }
@@ -105,6 +108,7 @@ export function PdfToImagePage() {
     try {
       const { doc, dispose } = await openPdfDocument(await pdfFile.arrayBuffer());
       const { stem } = splitFileName(pdfFile.name);
+      const effectivePrefix = sanitizeFileName(customPrefix.trim() || stem);
       const ext = format === 'jpeg' ? 'jpg' : format;
       const numericScale = Number(scale);
       const out: ExportedPage[] = [];
@@ -117,7 +121,7 @@ export function PdfToImagePage() {
           out.push({
             id: `${pageNum}-${Date.now()}`,
             pageNumber: pageNum,
-            name: `${stem}-page-${String(pageNum).padStart(2, '0')}.${ext}`,
+            name: `${effectivePrefix}-page-${String(pageNum).padStart(2, '0')}.${ext}`,
             blob: rendered.blob,
             url,
             width: rendered.width,
@@ -133,7 +137,7 @@ export function PdfToImagePage() {
       recordHistory([
         {
           tool: 'pdf_to_image',
-          fileLabel: `${pdfFile.name} (${out.length} pages)`,
+          fileLabel: `${effectivePrefix} (${out.length} pages)`,
           bytesBefore: pdfFile.size,
           bytesAfter: out.reduce((a, item) => a + item.blob.size, 0),
         },
@@ -151,7 +155,8 @@ export function PdfToImagePage() {
       triggerBlobDownload(exported[0].blob, exported[0].name);
       return;
     }
-    const baseName = pdfFile ? splitFileName(pdfFile.name).stem : 'pdf';
+    const fallbackStem = pdfFile ? splitFileName(pdfFile.name).stem : 'pdf';
+    const baseName = sanitizeFileName(customPrefix.trim() || fallbackStem);
     await downloadAsZip(
       exported.map((e) => ({ name: e.name, blob: e.blob })),
       `${baseName}-pages.zip`,
@@ -346,6 +351,15 @@ export function PdfToImagePage() {
               { value: '3', label: '3× (Print)' },
             ]}
             onChange={setScale}
+          />
+
+          <FileNameInput
+            label={t('common.fileNamePrefix')}
+            value={customPrefix}
+            placeholder={pdfFile ? splitFileName(pdfFile.name).stem : 'document'}
+            helper={t('common.fileNamePrefixHelper')}
+            disabled={exporting}
+            onChange={setCustomPrefix}
           />
         </>
       }

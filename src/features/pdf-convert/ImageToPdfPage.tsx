@@ -6,10 +6,11 @@ import { useNavigate } from 'react-router-dom';
 import { Dropzone } from '../../components/shared/Dropzone';
 import { ToolLayout } from '../../components/shared/ToolLayout';
 import { Button } from '../../components/ui/Button';
+import { FileNameInput } from '../../components/ui/FileNameInput';
 import { Select } from '../../components/ui/Select';
 import { triggerBlobDownload } from '../../lib/download';
 import { probeImageDimensions, validateFiles } from '../../lib/fileValidation';
-import { formatBytes, middleTruncate } from '../../lib/format';
+import { formatBytes, middleTruncate, resolveCustomFileName } from '../../lib/format';
 import { useAppStore } from '../../store/appStore';
 
 interface ImagePageItem {
@@ -69,10 +70,13 @@ export function ImageToPdfPage() {
   const [pageSize, setPageSize] = useState<PageSizeOption>('a4');
   const [margin, setMargin] = useState<MarginOption>('small');
   const [orientation, setOrientation] = useState<OrientationOption>('auto');
+  const [customFileName, setCustomFileName] = useState('');
   const [building, setBuilding] = useState(false);
   const [progress, setProgress] = useState(0);
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+
+  const pdfFileName = resolveCustomFileName(customFileName, 'localpixel-images.pdf', 'pdf');
 
   const itemsRef = useRef(items);
   itemsRef.current = items;
@@ -189,7 +193,7 @@ export function ImageToPdfPage() {
       recordHistory([
         {
           tool: 'image_to_pdf',
-          fileLabel: `${items.length} image(s) → PDF`,
+          fileLabel: `${pdfFileName} (${items.length} pages)`,
           bytesBefore: items.reduce((a, it) => a + it.file.size, 0),
           bytesAfter: blob.size,
         },
@@ -203,7 +207,7 @@ export function ImageToPdfPage() {
 
   const handleChainToCompress = () => {
     if (!resultBlob) return;
-    const pdfFile = new File([resultBlob], 'images-combined.pdf', { type: 'application/pdf' });
+    const pdfFile = new File([resultBlob], pdfFileName, { type: 'application/pdf' });
     setPendingFiles([pdfFile]);
     navigate('/compress-pdf');
   };
@@ -236,7 +240,7 @@ export function ImageToPdfPage() {
           {resultBlob && (
             <section className="rounded-[var(--radius-md)] border border-primary/40 bg-primary-tint/50 p-5">
               <h2 className="text-xl font-semibold text-text">
-                PDF ready ·{' '}
+                {pdfFileName} ·{' '}
                 <span className="tabular-nums">{formatBytes(resultBlob.size, i18n.language)}</span>
               </h2>
               <p className="mt-1 text-sm text-text-muted">
@@ -246,7 +250,7 @@ export function ImageToPdfPage() {
                 <Button
                   variant="primary"
                   icon={<Download className="h-4 w-4" aria-hidden="true" />}
-                  onClick={() => triggerBlobDownload(resultBlob, 'localpixel-images.pdf')}
+                  onClick={() => triggerBlobDownload(resultBlob, pdfFileName)}
                 >
                   {t('imageToPdf.downloadPdf')}
                 </Button>
@@ -390,6 +394,16 @@ export function ImageToPdfPage() {
               onChange={setOrientation}
             />
           )}
+
+          <FileNameInput
+            label={t('common.outputFileName')}
+            value={customFileName}
+            placeholder="localpixel-images"
+            extension="pdf"
+            helper={t('common.outputFileNameHelper')}
+            disabled={building}
+            onChange={setCustomFileName}
+          />
         </>
       }
     />

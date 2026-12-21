@@ -4,6 +4,7 @@ import {
   formatBytes,
   formatSavingsPercent,
   parsePageRange,
+  resolveCustomFileName,
   sanitizeFileName,
 } from './format';
 
@@ -25,6 +26,19 @@ describe('format utilities', () => {
     expect(sanitizeFileName('../secret/report:2026?.pdf')).toBe('.._secret_report_2026_.pdf');
     expect(buildOutputFileName('passport.PNG', 'compressed', 'jpg')).toBe(
       'passport-compressed.jpg',
+    );
+  });
+
+  it('resolves custom filenames safely without doubling extensions', () => {
+    expect(resolveCustomFileName('', 'foto-bg-merah-3x4.jpg', 'jpg')).toBe('foto-bg-merah-3x4.jpg');
+    expect(resolveCustomFileName('PasFoto_Fauzil_3x4', 'foto-bg-merah-3x4.jpg', 'jpg')).toBe(
+      'PasFoto_Fauzil_3x4.jpg',
+    );
+    expect(resolveCustomFileName('PasFoto_Fauzil_3x4.JPG', 'foto-bg-merah-3x4.jpg', 'jpg')).toBe(
+      'PasFoto_Fauzil_3x4.jpg',
+    );
+    expect(resolveCustomFileName('CV/Fauzil:2026', 'localpixel-merged.pdf', 'pdf')).toBe(
+      'CV_Fauzil_2026.pdf',
     );
   });
 

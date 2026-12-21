@@ -13,9 +13,10 @@ import { useNavigate } from 'react-router-dom';
 import { Dropzone } from '../../components/shared/Dropzone';
 import { ToolLayout } from '../../components/shared/ToolLayout';
 import { Button } from '../../components/ui/Button';
+import { FileNameInput } from '../../components/ui/FileNameInput';
 import { triggerBlobDownload } from '../../lib/download';
 import { validateFiles } from '../../lib/fileValidation';
-import { formatBytes } from '../../lib/format';
+import { formatBytes, resolveCustomFileName } from '../../lib/format';
 import { renderPdfAllThumbnails } from '../../lib/pdfRender';
 import { useAppStore } from '../../store/appStore';
 
@@ -45,11 +46,14 @@ export function MergePdfPage() {
   const [sources, setSources] = useState<LoadedPdfSource[]>([]);
   const [pages, setPages] = useState<PdfPageCard[]>([]);
   const [initialPages, setInitialPages] = useState<PdfPageCard[]>([]);
+  const [customFileName, setCustomFileName] = useState('');
   const [loading, setLoading] = useState(false);
   const [building, setBuilding] = useState(false);
   const [progress, setProgress] = useState(0);
   const [resultBlob, setResultBlob] = useState<Blob | null>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
+
+  const mergedFileName = resolveCustomFileName(customFileName, 'localpixel-merged.pdf', 'pdf');
 
   const sourcesRef = useRef(sources);
   sourcesRef.current = sources;
@@ -174,7 +178,7 @@ export function MergePdfPage() {
       recordHistory([
         {
           tool: 'pdf_merge',
-          fileLabel: `${sources.length} PDF(s), ${pages.length} pages`,
+          fileLabel: `${mergedFileName} (${pages.length} pages)`,
           bytesBefore: sources.reduce((a, s) => a + s.file.size, 0),
           bytesAfter: blob.size,
         },
@@ -188,7 +192,7 @@ export function MergePdfPage() {
 
   const handleChainToCompress = () => {
     if (!resultBlob) return;
-    setPendingFiles([new File([resultBlob], 'merged-document.pdf', { type: 'application/pdf' })]);
+    setPendingFiles([new File([resultBlob], mergedFileName, { type: 'application/pdf' })]);
     navigate('/compress-pdf');
   };
 
@@ -220,7 +224,7 @@ export function MergePdfPage() {
           {resultBlob && (
             <section className="rounded-[var(--radius-md)] border border-primary/40 bg-primary-tint/50 p-5">
               <h2 className="text-xl font-semibold text-text">
-                PDF ready ·{' '}
+                {mergedFileName} ·{' '}
                 <span className="tabular-nums">{formatBytes(resultBlob.size, i18n.language)}</span>
               </h2>
               <p className="mt-1 text-sm text-text-muted">
@@ -230,7 +234,7 @@ export function MergePdfPage() {
                 <Button
                   variant="primary"
                   icon={<Download className="h-4 w-4" aria-hidden="true" />}
-                  onClick={() => triggerBlobDownload(resultBlob, 'localpixel-merged.pdf')}
+                  onClick={() => triggerBlobDownload(resultBlob, mergedFileName)}
                 >
                   {t('mergePdf.downloadMerged')}
                 </Button>
@@ -354,6 +358,16 @@ export function MergePdfPage() {
             </p>
           </div>
 
+          <FileNameInput
+            label={t('common.outputFileName')}
+            value={customFileName}
+            placeholder="localpixel-merged"
+            extension="pdf"
+            helper={t('common.outputFileNameHelper')}
+            disabled={building}
+            onChange={setCustomFileName}
+          />
+
           {sources.length > 0 && (
             <div className="space-y-2 border-t border-border pt-3">
               {pages.length < initialPages.length && (
@@ -378,6 +392,7 @@ export function MergePdfPage() {
                   setSources([]);
                   setPages([]);
                   setInitialPages([]);
+                  setCustomFileName('');
                   setResultBlob(null);
                 }}
               >

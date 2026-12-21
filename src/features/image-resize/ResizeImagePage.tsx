@@ -388,6 +388,11 @@ export function ResizeImagePage() {
                       triggerBlobDownload(item.resultBlob, item.outputName ?? item.file.name);
                     }
                   }}
+                  onRenameOutput={(item, nextName) =>
+                    setRows((prev) =>
+                      prev.map((r) => (r.id === item.id ? { ...r, outputName: nextName } : r)),
+                    )
+                  }
                   onRemove={(item) => {
                     setRows((prev) => prev.filter((r) => r.id !== item.id));
                     if (compareId === item.id) setCompareId(null);
