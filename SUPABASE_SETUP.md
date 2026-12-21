@@ -8,8 +8,8 @@ LocalPixel tetap bisa dipakai 100% tanpa Supabase (mode lokal). Ikuti langkah be
 
 ## 2. Jalankan SQL Migration
 1. Di Dashboard Supabase, buka **SQL Editor** → **New query**.
-2. Copy seluruh isi file `supabase/migrations/0001_init.sql` lalu klik **Run**.
-3. Pastikan 3 tabel (`presets`, `history`, `saved_files`), bucket privat `results`, RLS policies, dan 3 trigger kuota berhasil dibuat.
+2. Copy dan jalankan isi file `supabase/migrations/0001_init.sql`, lalu lanjutkan `supabase/migrations/0002_harden_rls_and_triggers.sql`.
+3. Pastikan 3 tabel (`presets`, `history`, `saved_files`), bucket privat `results`, RLS policies teroptimasi, dan 3 trigger kuota berhasil dibuat.
 
 ## 3. Atur Authentication
 1. Buka **Authentication → Providers**:
